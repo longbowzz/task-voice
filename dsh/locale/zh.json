@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "任务语音",
+    "description": "任务完成、阶段成果或每轮回复时，用 macOS 系统语音、本机 CosyVoice 3 或火山 Seed TTS 2.0 播报简短中文总结。"
+  }
+}

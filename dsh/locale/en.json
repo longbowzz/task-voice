@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Task Voice",
+    "description": "Speaks short Chinese summaries after tasks or each reply using macOS system voices, local CosyVoice 3, or Volcengine Seed TTS 2.0."
+  }
+}

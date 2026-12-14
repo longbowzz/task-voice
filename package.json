@@ -1,0 +1,60 @@
+{
+  "name": "@longbowzz/dsh-task-voice",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Task Voice for DeepSeek Harness: speaks short Chinese summaries through macOS voices, local CosyVoice 3, or Volcengine Seed TTS 2.0.",
+  "license": "MIT",
+  "main": "./dsh/index.js",
+  "exports": {
+    ".": "./dsh/index.js",
+    "./locale/*.json": "./dsh/locale/*.json",
+    "./icon": "./dsh/icon.svg"
+  },
+  "files": [
+    "dsh",
+    "skills/task-voice/LICENSE",
+    "skills/task-voice/SKILL.md",
+    "skills/task-voice/HOOKS.md",
+    "skills/task-voice/INSTALL.md",
+    "skills/task-voice/REMOTE.md",
+    "skills/task-voice/config.example.json",
+    "skills/task-voice/config.remote.example.json",
+    "skills/task-voice/scripts/voice.py",
+    "skills/task-voice/scripts/preferences.py",
+    "skills/task-voice/scripts/remote_tts.py",
+    "skills/task-voice/scripts/stop_hook.py",
+    "skills/task-voice/scripts/setup_window.js",
+    "skills/task-voice/scripts/test_native.py",
+    "skills/task-voice/scripts/test_remote.py",
+    "skills/task-voice/scripts/test_stop_hook.py"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./dsh/cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "dsh": ">=0.2.0-0 <0.3.0-0"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "task-voice",
+    "tts",
+    "cosyvoice",
+    "voice"
+  ],
+  "scripts": {
+    "test:plugin": "node --test tests/dsh-*.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/longbowzz/task-voice.git"
+  },
+  "homepage": "https://github.com/longbowzz/task-voice#readme",
+  "bugs": {
+    "url": "https://github.com/longbowzz/task-voice/issues"
+  }
+}

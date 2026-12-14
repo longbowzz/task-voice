@@ -4,6 +4,28 @@
 
 **目前项目只支持 macOS。Windows 尚未支持，计划未来再适配。** 本地模型推理面向 Apple Silicon；系统语音和远程客户端不要求本地推理硬件。
 
+## DeepSeek Harness 插件
+
+本仓库同时是 DeepSeek Harness（DSH）插件包 `@longbowzz/dsh-task-voice`，插件代码位于 [`dsh/`](dsh)，并复用本仓库的 `skills/task-voice`。插件提供：
+
+- `task_voice_speak`：由 Agent 主动调用，播报简短中文总结。
+- `task_voice_manage`：检查、诊断、启动、列出远程供应商和配置语音后端。
+- 自动每轮播报：监听本轮结束后的最终回复，读取回复末尾显式写出的 `<!-- task-voice: ... -->` 标记并异步播放；不自动朗读全文，也不额外调用模型。
+- 注册运行时 `task-voice` skill，供模型按需查阅完整说明。
+
+在 DSH 的插件管理器中选择本仓库根目录安装，或调用 `plugin_manager` 的 `install_bundle`，把 `target` 指向本仓库的绝对路径。默认触发方式为 `auto`（每轮最终回复播报）。插件的配置行 id 为 `task-voice`，可在 profile 的 `cordis.patch.yml` 中覆盖：
+
+```yaml
+- id: task-voice
+  name: '@longbowzz/dsh-task-voice'
+  config:
+    trigger: agent
+```
+
+其中 `trigger: agent` 改为由 Agent 主动调用 `task_voice_speak`，`trigger: auto` 为每轮的标记自动播报；不要在同一项目中同时要求主动播报和自动标记，以免重复。插件配置项还有 `python`（运行语音客户端的解释器，留空时自动选择，远程模式优先使用已安装的 remote-venv）、`configPath`（留空时沿用 `TASK_VOICE_CONFIG`、`~/.config/task-voice/config.json`、仓库 `config.json` 的既有优先级）、`timeoutMs`（默认 600000）、`includeSubagents`（默认 false）和 `injectInstructions`（默认 true）。
+
+声音后端（`macos` / `local` / `remote`）仍保存在 task-voice 配置中，可用 `task_voice_manage` 或原有 CLI 配置。插件的自动播报模式与 Claude Code Stop hook 相互独立；现有 `.claude/settings.local.json` 不会被 DeepSeek Harness 执行。插件会遵守 `TASK_VOICE_MUTE=1`、静音文件和同一摘要的短期去重，最近一次自动播报状态写入 `~/.local/state/agent-talk/dsh-plugin-status.json`（不含摘要和密钥）。
+
 ## 首次使用：选择触发方式与声音方案
 
 首次使用时，Skill 会介绍两组独立选择：何时播报，以及使用哪种声音。可以一次选好两项，例如“Stop hook + 本地模型”。触发方式记录在项目指令中，声音偏好保存在用户配置中；已有明确选择时直接沿用，不会每次询问。
@@ -107,3 +129,9 @@ python3 -m unittest discover -s skills/task-voice/scripts -p 'test_*.py' -v
 ```
 
 未在全新机器上安装完整推理环境验证，也未覆盖所有 Claude Code 版本。模型可懂度和音色仍需人工试听；Stop hook 的摘要标记可能在终端中可见。
+
+## 许可证
+
+本仓库自己的代码和文档采用 [MIT License](LICENSE)。技能目录也附带同一许可证，便于单独分发：[skills/task-voice/LICENSE](skills/task-voice/LICENSE)。
+
+SGLang Omni、CosyVoice、Fun-CosyVoice3、FeiyuVoice-CosyVoice3 等第三方项目、模型和参考音频不包含在本仓库中，遵循各自项目的许可证和使用条款。
