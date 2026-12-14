@@ -1,0 +1,44 @@
+# task-voice
+
+为任务完成或阶段汇报生成简短中文语音，使用本机 CosyVoice 3 / SGLang Omni 服务，完整合成后通过 macOS afplay 播放。
+
+Skill 位于 [`skills/task-voice`](skills/task-voice/SKILL.md)，符合 [Agent Skills 格式](https://agentskills.io/specification)。目标环境为 macOS Apple Silicon，客户端仅依赖 Python 3 标准库。推理代码、依赖、模型和参考音频需要另外配置。
+
+## 安装到其他项目
+
+将此私有仓库克隆到一个长期保留的位置，需要当前 GitHub 账号具备访问权限：
+
+```bash
+gh repo clone longbowzz/task-voice "$HOME/.local/share/task-voice-skill"
+```
+
+在目标项目中选择相应的宿主目录创建软链接（已有同名目录时先检查，不要覆盖）：
+
+```bash
+mkdir -p .claude/skills
+ln -s "$HOME/.local/share/task-voice-skill/skills/task-voice" .claude/skills/task-voice
+# Codex 项目可改用 .agents/skills/task-voice
+```
+
+用户级安装可使用 `~/.claude/skills/task-voice`、`~/.codex/skills/task-voice`，或宿主版本支持的 `~/.agents/skills/task-voice`。安装后重新加载会话，让宿主发现 Skill。
+
+阅读 [安装指引](skills/task-voice/INSTALL.md)，将配置模板复制到 `~/.config/task-voice/config.json` 并填写本机资源路径。不同项目可共享同一配置和服务。
+
+在项目的 CLAUDE.md 或 AGENTS.md 中加入：
+
+> 每完成一项任务或需要汇报的阶段，在最终文字回复前调用 task-voice，播报简短、真实的中文总结。用户要求静音时跳过；播报失败不影响文字结果。
+
+这是一项 Agent 执行指令；Skill 不会自行安装宿主 Stop hook。
+
+## 行为
+
+- 先检查现有服务，正常则复用；没有服务则检查固定配置路径，资源齐全后启动。
+- 缺少资源时列出缺失项并提示安装，不自动下载大模型。
+- 始终非流式生成、校验完整 WAV 后播放；并发调用排队。
+- 默认只保留最近 20 份音频，存于 `~/.local/state/agent-talk/audio/`，不进入仓库。
+
+仓库不包含本机配置、第三方代码、模型权重或参考声音。微调模型及参考音频需从原始提供方获取。客户端不会向在线模型服务发送摘要。
+
+## 验证与限制
+
+已进行规范字段检查、独立复制安装检查、配置选择检查、缺失资源/服务复用/启动命令验证，以及本机真实非流式合成与播放。未在全新机器上安装完整推理环境验证；模型可懂度需要人工试听。

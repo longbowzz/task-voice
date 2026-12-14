@@ -1,0 +1,15 @@
+# Machine-specific configuration and runtime
+/config.json
+/runtime-cosyvoice/
+**/config.local.json
+**/__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*
+*.wav
+*.pt
+*.onnx
+*.safetensors
+# Retired experimental CPU server, not used by the skill
+/skills/task-voice/scripts/server.py

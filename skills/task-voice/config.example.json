@@ -1,0 +1,15 @@
+{
+  "repo": "~/.local/share/task-voice/sglang-omni",
+  "python": "~/.local/share/task-voice/sglang-omni/.venv-apple/bin/python",
+  "cli": "~/.local/share/task-voice/sglang-omni/.venv-apple/bin/sgl-omni",
+  "model_path": "~/.local/share/task-voice/models/feiyu-cute-cosyvoice3",
+  "model_name": "FunAudioLLM/Fun-CosyVoice3-0.5B-2512",
+  "cosyvoice_repo": "~/.local/share/task-voice/CosyVoice",
+  "ffmpeg_lib": "/opt/homebrew/opt/ffmpeg@7/lib",
+  "extra_python_paths": ["~/.local/share/task-voice/sglang-omni"],
+  "reference_audio": "~/.local/share/task-voice/references/cute_N01.wav",
+  "reference_text": "我已经准备好了，我们开始吧。",
+  "port": 18766,
+  "startup_timeout": 300,
+  "request_timeout": 180
+}
