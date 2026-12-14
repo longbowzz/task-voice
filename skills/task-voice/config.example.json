@@ -7,7 +7,7 @@
   "cosyvoice_repo": "~/.local/share/task-voice/CosyVoice",
   "ffmpeg_lib": "/opt/homebrew/opt/ffmpeg@7/lib",
   "extra_python_paths": ["~/.local/share/task-voice/sglang-omni"],
-  "reference_audio": "~/.local/share/task-voice/references/cute_N01.wav",
+  "reference_audio": "~/.local/share/task-voice/FeiyuVoice-CosyVoice3/references/cute_N01.wav",
   "reference_text": "我已经准备好了，我们开始吧。",
   "port": 18766,
   "startup_timeout": 300,

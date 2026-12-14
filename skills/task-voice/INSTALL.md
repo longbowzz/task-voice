@@ -11,7 +11,7 @@
 ├── sglang-omni/          # 服务代码与 .venv-apple 环境
 ├── CosyVoice/           # 包含 third_party/Matcha-TTS
 ├── models/feiyu-cute-cosyvoice3/
-└── references/cute_N01.wav
+└── FeiyuVoice-CosyVoice3/references/cute_N01.wav
 ```
 
 将本 Skill 的 `config.example.json` 复制为 `~/.config/task-voice/config.json`（先创建父目录），按实际位置修改。脚本支持路径中的 `~`。已有本地安装可以直接填写现有路径，不必搬移或重复下载。
@@ -29,11 +29,34 @@ python3 /absolute/path/to/task-voice/scripts/voice.py start
 
 - SGLang Omni：https://github.com/sgl-project/sglang-omni 。本机验证的代码版本是 `579f5d089`，使用 SGLang 0.5.22 环境。参考该版本 `docs/` 中的 Apple Silicon 安装说明安装环境。该短提交号需要在上游或提供该版本的源码仓库中可解析；如果不可用，请先取得匹配源码。不要直接将最新版服务代码与旧环境混用。
 - CosyVoice：https://github.com/FunAudioLLM/CosyVoice ，需下载 Matcha-TTS 子模块。按照服务版本对应的安装说明配置依赖。
-- 模型：测试使用 `feiyu-cute-cosyvoice3` 完整权重，包含 llm.pt、flow.pt、hift.pt、campplus.onnx、speech_tokenizer_v3.onnx、cosyvoice3.yaml 及 CosyVoice-BlankEN。微调模型和 cute_N01.wav 没有在本仓库提供公开下载来源，请向原始提供方获取。基础模型信息：https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512 。基础模型与微调模型的声音和效果不能等同。
-- 参考音频：cute_N01.wav 对应文本为 `我已经准备好了，我们开始吧。`，更换音频时必须更新 reference_text。
+- 模型：默认推荐肥鱼 `feiyu-cute-cosyvoice3` 完整模型及发布包配套参考音频；也可选官方基础模型，见下文。
+- 参考音频：当前后端必需。默认使用配套 `cute_N01.wav`，模板提供本机已验证配套文件的文本；若所取得的音频不同，必须核对并修改逐字文本。自定义音色可选。
 - FFmpeg 7：`brew install ffmpeg@7`，根据实际安装位置配置 ffmpeg_lib。
 
-服务必须使用允许读取参考音频目录的启动参数。脚本已固定使用单请求、单 vocoder batch、非流式请求。不要为此安装 CUDA 专用依赖。
+服务使用允许读取所配置参考音频目录的启动参数。脚本固定使用单请求、单 vocoder batch、非流式请求。不要为此安装 CUDA 专用依赖。
+
+## 选择和下载语音模型
+
+默认推荐肥鱼模型及配套参考音频，作为“星落落”（常用于 DeepSeek 娘／大肥鱼）的声音选项。本机肥鱼完整发布包包含 `references/cute_N01.wav`，而单独的模型权重目录不含音频。请从模型发布方取得完整模型和配套参考文件，按模板填写各自路径；本仓库不托管这些文件，目前未核实可直接提供的肥鱼公开下载地址。
+
+若希望使用官方基础模型，可选择 [FunAudioLLM/Fun-CosyVoice3-0.5B-2512](https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512)。先检查本地是否已有完整模型；已有则复用路径，不重复下载。如需下载且已安装 Hugging Face CLI，可以运行：
+
+```bash
+hf download FunAudioLLM/Fun-CosyVoice3-0.5B-2512 \
+  --local-dir "$HOME/.local/share/task-voice/models/Fun-CosyVoice3-0.5B-2512"
+```
+
+此命令下载整个模型仓库，文件较大；Skill 只提供指引，不自动执行。运行环境的安装方式以模型及后端文档为准。
+
+更换模型时更新配置：
+
+- `model_path`：所下载模型的本地目录；目录名不限，不要求包含 feiyu。
+- `reference_audio` 与 `reference_text`：肥鱼默认使用发布包配套音频及其准确文本；选择官方基础模型时，请自行提供有权使用的参考音频及准确逐字文本。两种模型在当前后端都要求一份参考音频，留空会返回 HTTP 400：`exactly one speech reference is required`。仅填写文本而不提供音频也不可用。
+- `model_name`：服务对外使用的模型 ID，启动参数与客户端必须一致；它不必等于模型的本地目录名。当前后端默认使用 `FunAudioLLM/Fun-CosyVoice3-0.5B-2512`。
+
+“基于 CosyVoice 3”本身不能保证兼容：当前后端要求完整的 CosyVoice 3 检查点和匹配的架构/词表/音频组件。仅含 LoRA/增量权重的仓库、GGUF/其他转换格式或需要定制代码的模型不能直接套用；需先按其说明合并或适配。CosyVoice 1/2 也不属于本 Skill 当前的兼容范围。
+
+当前资源检查要求 llm.pt、flow.pt、hift.pt、campplus.onnx、speech_tokenizer_v3.onnx、cosyvoice3.yaml 以及 CosyVoice-BlankEN/config.json 和 model.safetensors。文件齐全只是初步检查；换模型后必须重新启动对应服务并试听，不要把旧模型的运行服务当成新模型已经生效。若有进程占用端口，先核对进程归属，再由使用者维护服务或选择另一个配置端口。
 
 ## 验证
 

@@ -85,9 +85,10 @@ def assets(cfg):
         '服务启动命令': Path(cfg['cli']),
         'CosyVoice 代码': Path(cfg['cosyvoice_repo']) / 'cosyvoice/cli/cosyvoice.py',
         'Matcha-TTS 代码': Path(cfg['cosyvoice_repo']) / 'third_party/Matcha-TTS/matcha/models/matcha_tts.py',
-        '参考音频': Path(cfg['reference_audio']),
         'FFmpeg 动态库目录': Path(cfg['ffmpeg_lib']),
     }
+    if cfg.get('reference_audio'):
+        required['参考音频'] = Path(cfg['reference_audio'])
     for name in ('llm.pt', 'flow.pt', 'hift.pt', 'campplus.onnx',
                  'speech_tokenizer_v3.onnx', 'cosyvoice3.yaml',
                  'CosyVoice-BlankEN/config.json', 'CosyVoice-BlankEN/model.safetensors'):
@@ -148,10 +149,11 @@ def start(cfg):
         env['PYTHONDONTWRITEBYTECODE'] = '1'
         command = [cfg['cli'], 'serve', '--model-path', cfg['model_path'],
                    '--model-name', cfg['model_name'], '--host', '127.0.0.1',
-                   '--port', str(cfg['port']), '--allowed-local-media-path',
-                   str(Path(cfg['reference_audio']).parent),
+                   '--port', str(cfg['port']),
                    '--tts_engine.engine.max_running_requests', '1',
                    '--vocoder.factory.max_batch_size', '1']
+        if cfg.get('reference_audio'):
+            command += ['--allowed-local-media-path', str(Path(cfg['reference_audio']).parent)]
         with (STATE / 'server.log').open('ab') as log:
             proc = subprocess.Popen(command, cwd=cfg['repo'], env=env,
                                     stdin=subprocess.DEVNULL, stdout=log,
@@ -183,8 +185,11 @@ def speak(cfg, args):
                 return {'played': False, 'duplicate': True}
         start(cfg)
         payload = {'model': cfg['model_name'], 'input': text, 'response_format': 'wav',
-                   'stream': False, 'ref_audio': cfg['reference_audio'],
-                   'ref_text': cfg['reference_text'], 'seed': 42}
+                   'stream': False, 'seed': 42}
+        if cfg.get('reference_audio'):
+            payload['ref_audio'] = cfg['reference_audio']
+            if cfg.get('reference_text'):
+                payload['ref_text'] = cfg['reference_text']
         data = request(cfg, '/v1/audio/speech', payload, cfg['request_timeout'])
         with wave.open(io.BytesIO(data), 'rb') as audio:
             if (audio.getframerate(), audio.getnchannels(), audio.getsampwidth()) != (24000, 1, 2):
@@ -227,8 +232,12 @@ def main():
                            f' 并填写安装路径。安装指引：{SKILL_ROOT / "INSTALL.md"}')
     cfg = json.loads(config_path.read_text())
     cfg['_config_path'] = str(config_path.resolve())
-    for key in ('repo', 'python', 'cli', 'model_path', 'cosyvoice_repo', 'ffmpeg_lib', 'reference_audio'):
+    for key in ('repo', 'python', 'cli', 'model_path', 'cosyvoice_repo', 'ffmpeg_lib'):
         cfg[key] = str(Path(cfg[key]).expanduser())
+    if cfg.get('reference_audio'):
+        cfg['reference_audio'] = str(Path(cfg['reference_audio']).expanduser())
+    elif cfg.get('reference_text'):
+        raise ValueError('reference_text 需要同时配置 reference_audio')
     cfg['extra_python_paths'] = [str(Path(p).expanduser()) for p in cfg.get('extra_python_paths', [])]
     if not isinstance(cfg['port'], int) or not 1024 <= cfg['port'] <= 65535:
         raise ValueError('Invalid local port')
