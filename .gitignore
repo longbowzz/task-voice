@@ -1,5 +1,8 @@
 # Machine-specific configuration and runtime
 /config.json
+/.claude/settings.local.json
+# Instructions for this machine's voice test; portable setup is in HOOKS.md
+/CLAUDE.md
 /runtime-cosyvoice/
 **/config.local.json
 **/__pycache__/

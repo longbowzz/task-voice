@@ -83,9 +83,9 @@ def configure(path, args):
     path = Path(path).expanduser().resolve()
     cfg = json.loads(path.read_text()) if path.exists() else {}
     mode = args.mode or choose('选择语音模式', {
-        'macos': 'macOS 系统语音：无需部署模型或账号、离线免费；音色与自然度受系统已安装声音限制',
-        'local': '部署本地模型：离线、可定制参考音色；需下载模型、配置环境并占用内存和磁盘',
-        'remote': '远程服务：无需部署模型、供应商音色丰富；需联网和密钥，文本会发送给供应商，可能计费',
+        'macos': 'macOS 系统声音：设置简单、免费，直接使用已安装声音；音色比较机械，不够自然、不太好听',
+        'local': 'CosyVoice 3 本地模型：大肥鱼配套音色非常可爱、动听，语气比较自然，可离线使用；需下载模型和参考音频、安装环境，占用磁盘和内存',
+        'remote': '火山 Seed TTS 2.0：很多种音色可选，本地无需部署模型；需要付费、联网及账号密钥，播报文本会发送给供应商',
     }, cfg.get('mode', 'macos'))
     cfg['mode'] = mode
     if mode == 'macos':
