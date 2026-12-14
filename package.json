@@ -1,7 +1,6 @@
 {
   "name": "@longbowzz/dsh-task-voice",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "Task Voice for DeepSeek Harness: speaks short Chinese summaries through macOS voices, local CosyVoice 3, or Volcengine Seed TTS 2.0.",
   "license": "MIT",
@@ -36,6 +35,9 @@
   },
   "engines": {
     "dsh": ">=0.2.0-0 <0.3.0-0"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "keywords": [
     "dsh",
