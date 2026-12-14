@@ -6,14 +6,14 @@
 
 ## DeepSeek Harness 插件
 
-本仓库同时是 DeepSeek Harness（DSH）插件包 `@longbowzz/dsh-task-voice`，插件代码位于 [`dsh/`](dsh)，并复用本仓库的 `skills/task-voice`。插件提供：
+本仓库同时是 DeepSeek Harness（DSH）插件包 `@longbowzz/dsh-task-voice`（已发布到 [npm](https://www.npmjs.com/package/@longbowzz/dsh-task-voice)），插件代码位于 [`dsh/`](dsh)，并复用本仓库的 `skills/task-voice`。插件提供：
 
 - `task_voice_speak`：由 Agent 主动调用，播报简短中文总结。
 - `task_voice_manage`：检查、诊断、启动、列出远程供应商和配置语音后端。
 - 自动每轮播报：监听本轮结束后的最终回复，读取回复末尾显式写出的 `<!-- task-voice: ... -->` 标记并异步播放；不自动朗读全文，也不额外调用模型。
 - 注册运行时 `task-voice` skill，供模型按需查阅完整说明。
 
-在 DSH 的插件管理器中选择本仓库根目录安装，或调用 `plugin_manager` 的 `install_bundle`，把 `target` 指向本仓库的绝对路径。默认触发方式为 `auto`（每轮最终回复播报）。插件的配置行 id 为 `task-voice`，可在 profile 的 `cordis.patch.yml` 中覆盖：
+在 DSH 的插件管理器中安装 npm 包 `@longbowzz/dsh-task-voice`（或在会话中调用 `plugin_manager` 的 `install_bundle`，把 `target` 设为该包名）；开发插件时也可以直接把本仓库根目录作为包安装。默认触发方式为 `auto`（每轮最终回复播报）。插件的配置行 id 为 `task-voice`，可在 profile 的 `cordis.patch.yml` 中覆盖：
 
 ```yaml
 - id: task-voice
@@ -56,17 +56,25 @@ python3 /absolute/path/to/task-voice/scripts/voice.py speak --text '这是系统
 
 Skill 位于 [`skills/task-voice`](skills/task-voice/SKILL.md)，符合 [Agent Skills 格式](https://agentskills.io/specification)。播放支持 macOS。本地模式面向 Apple Silicon，客户端仅依赖 Python 3 标准库；推理代码、依赖、模型和参考音频需要另外配置。远程模式不需本地模型，额外依赖 `websockets>=15,<16`。
 
-## 安装到其他项目
+## 安装 Skill 到 Claude Code / Codex 等项目
 
-将此私有仓库克隆到一个长期保留的位置，需要当前 GitHub 账号具备访问权限：
+DeepSeek Harness 用户直接安装上面的插件即可，插件会自动注册 Skill。Claude Code、Codex 等宿主不在插件体系内，需要安装 Skill 目录。可以通过 npm 获取包内的 `skills/task-voice`，也可以克隆公开仓库；两种方式选其一。已有同名目录时先检查，不要覆盖。
+
+### 通过 npm 安装
+
+npm 安装的是整个包，Claude Code / Codex 只使用其中的 `skills/task-voice`：
 
 ```bash
-gh repo clone longbowzz/task-voice "$HOME/.local/share/task-voice-skill"
+npm install --prefix "$HOME/.local/share/task-voice-npm" @longbowzz/dsh-task-voice
+mkdir -p .claude/skills
+ln -s "$HOME/.local/share/task-voice-npm/node_modules/@longbowzz/dsh-task-voice/skills/task-voice" .claude/skills/task-voice
+# Codex 项目可改用 .agents/skills/task-voice
 ```
 
-在目标项目中选择相应的宿主目录创建软链接（已有同名目录时先检查，不要覆盖）：
+### 通过 GitHub 克隆
 
 ```bash
+git clone https://github.com/longbowzz/task-voice.git "$HOME/.local/share/task-voice-skill"
 mkdir -p .claude/skills
 ln -s "$HOME/.local/share/task-voice-skill/skills/task-voice" .claude/skills/task-voice
 # Codex 项目可改用 .agents/skills/task-voice
@@ -87,7 +95,7 @@ Agent 方式的指令示例：
 
 未配置 hook 时使用 Agent 主动调用。Stop hook 在本轮结束后异步播报最终回复中明确标出的短摘要，命令本身不额外调用大模型；它可省去主动播报的工具交互，但摘要和最终回复仍消耗 token，实际节省比例尚未测量。异步播报失败无法修改已经发出的文字回复，可按 HOOKS.md 查看最近状态。
 
-克隆或链接 Skill 不会自动安装 hook。配置片段含本机绝对路径，须检查后合并；本机设置、密钥、模型和音频不应提交。此仓库的 `.claude/settings.local.json` 与本机语音测试用 CLAUDE.md 已加入忽略规则，可复用的项目指令见 HOOKS.md。
+安装或链接 Skill 不会自动安装 hook。配置片段含本机绝对路径，须检查后合并；本机设置、密钥、模型和音频不应提交。此仓库的 `.claude/settings.local.json` 与本机语音测试用 CLAUDE.md 已加入忽略规则，可复用的项目指令见 HOOKS.md。
 
 ## 默认声音与可选音色
 
