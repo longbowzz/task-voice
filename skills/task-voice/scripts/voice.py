@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local CosyVoice lifecycle, synthesis and macOS playback (stdlib only)."""
+"""Task voice: local CosyVoice or remote TTS, with complete WAV playback."""
 import argparse
 import contextlib
 import fcntl
@@ -15,6 +15,9 @@ import time
 import urllib.request
 import uuid
 import wave
+
+from preferences import configure
+from remote_tts import remote_doctor, remote_synthesize
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 ROOT = SKILL_ROOT.parent.parent
@@ -154,7 +157,11 @@ def start(cfg):
                    '--vocoder.factory.max_batch_size', '1']
         if cfg.get('reference_audio'):
             command += ['--allowed-local-media-path', str(Path(cfg['reference_audio']).parent)]
-        with (STATE / 'server.log').open('ab') as log:
+        # Rotate before starting a new writer; never move a live service's log.
+        log_path = STATE / 'server.log'
+        if log_path.exists() and log_path.stat().st_size >= 5 * 1024 * 1024:
+            log_path.replace(STATE / 'server.log.1')
+        with log_path.open('ab') as log:
             proc = subprocess.Popen(command, cwd=cfg['repo'], env=env,
                                     stdin=subprocess.DEVNULL, stdout=log,
                                     stderr=subprocess.STDOUT, start_new_session=True)
@@ -169,6 +176,41 @@ def start(cfg):
         raise RuntimeError(f'服务加载超时；进程 {proc.pid} 保留，日志：{STATE / "server.log"}')
 
 
+def cleanup_audio():
+    """Bound retained output even when synthesis or playback later fails."""
+    audio_dir = STATE / 'audio'
+    audio_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    files = sorted(audio_dir.glob('*.wav'), key=lambda p: p.stat().st_mtime, reverse=True)
+    retained_bytes = 0
+    now = time.time()
+    for index, path in enumerate(files):
+        size = path.stat().st_size
+        if index >= 20 or now - path.stat().st_mtime > 7 * 86400 or retained_bytes + size > 100 * 1024 * 1024:
+            path.unlink(missing_ok=True)
+        else:
+            retained_bytes += size
+    for marker in STATE.glob('spoken-*.json'):
+        if now - marker.stat().st_mtime > 86400:
+            marker.unlink(missing_ok=True)
+
+
+def native_synthesize(cfg, text):
+    """Use installed macOS voices; no model server or network request."""
+    import tempfile
+    native = cfg.get('macos', {})
+    with tempfile.TemporaryDirectory(prefix='native-', dir=STATE) as directory:
+        path = Path(directory) / 'speech.wav'
+        command = ['/usr/bin/say', '--file-format=WAVE', '--data-format=LEI16@24000', '-o', str(path)]
+        if native.get('voice'):
+            command += ['-v', native['voice']]
+        if native.get('rate'):
+            command += ['-r', str(native['rate'])]
+        # Send text on stdin so it cannot become a say option.
+        subprocess.run(command + ['-f', '-'], input=text, text=True, check=True,
+                       capture_output=True, timeout=cfg.get('request_timeout', 180))
+        return path.read_bytes()
+
+
 def speak(cfg, args):
     text = Path(args.text_file).read_text() if args.text_file else args.text
     if text is None:
@@ -178,19 +220,25 @@ def speak(cfg, args):
         raise ValueError('播报文本必须为 1～160 个字符')
     digest = hashlib.sha256(text.encode()).hexdigest()
     with lock('speech.lock'):
+        cleanup_audio()
         marker = STATE / ('spoken-' + hashlib.sha256(args.session_id.encode()).hexdigest() + '.json') if args.session_id else None
         if marker and marker.exists():
             previous = json.loads(marker.read_text())
             if previous.get('digest') == digest and time.time() - previous.get('at', 0) < 300:
                 return {'played': False, 'duplicate': True}
-        start(cfg)
-        payload = {'model': cfg['model_name'], 'input': text, 'response_format': 'wav',
-                   'stream': False, 'seed': 42}
-        if cfg.get('reference_audio'):
-            payload['ref_audio'] = cfg['reference_audio']
-            if cfg.get('reference_text'):
-                payload['ref_text'] = cfg['reference_text']
-        data = request(cfg, '/v1/audio/speech', payload, cfg['request_timeout'])
+        if cfg.get('mode', 'local') == 'remote':
+            data = remote_synthesize(cfg, text)
+        elif cfg.get('mode') == 'macos':
+            data = native_synthesize(cfg, text)
+        else:
+            start(cfg)
+            payload = {'model': cfg['model_name'], 'input': text, 'response_format': 'wav',
+                       'stream': False, 'seed': 42}
+            if cfg.get('reference_audio'):
+                payload['ref_audio'] = cfg['reference_audio']
+                if cfg.get('reference_text'):
+                    payload['ref_text'] = cfg['reference_text']
+            data = request(cfg, '/v1/audio/speech', payload, cfg['request_timeout'])
         with wave.open(io.BytesIO(data), 'rb') as audio:
             if (audio.getframerate(), audio.getnchannels(), audio.getsampwidth()) != (24000, 1, 2):
                 raise RuntimeError('服务返回的音频格式不符合预期')
@@ -202,6 +250,7 @@ def speak(cfg, args):
         audio_dir.mkdir(exist_ok=True, mode=0o700)
         path = audio_dir / (uuid.uuid4().hex + '.wav')
         path.write_bytes(data)
+        cleanup_audio()
         if not args.no_play:
             subprocess.run(['/usr/bin/afplay', str(path)], check=True, timeout=seconds + 15)
             if marker:
@@ -219,6 +268,14 @@ def main():
     commands.add_parser('start')
     commands.add_parser('status')
     commands.add_parser('doctor')
+    commands.add_parser('providers')
+    setup = commands.add_parser('configure')
+    setup.add_argument('--mode', choices=['macos', 'local', 'remote'])
+    setup.add_argument('--provider', choices=['volcengine'])
+    setup.add_argument('--tts-version', choices=['2.0'])
+    setup.add_argument('--voice')
+    setup.add_argument('--set-key', action='store_true')
+    setup.add_argument('--gui', action='store_true', help='打开 macOS 原生远程配置窗口')
     speech = commands.add_parser('speak')
     group = speech.add_mutually_exclusive_group()
     group.add_argument('--text')
@@ -226,12 +283,40 @@ def main():
     speech.add_argument('--session-id', default='')
     speech.add_argument('--no-play', action='store_true')
     args = parser.parse_args()
-    config_path = Path(args.config).expanduser()
+    config_path = Path(args.config).expanduser().resolve()
+    if args.command == 'providers':
+        from remote_tts import PROVIDERS
+        output(PROVIDERS)
+        return
+    if args.command == 'configure':
+        if args.gui:
+            from preferences import configure_window
+            output(configure_window(config_path))
+        else:
+            output(configure(config_path, args))
+        return
     if not config_path.is_file():
-        raise RuntimeError(f'缺少配置：{config_path}；请复制 {SKILL_ROOT / "config.example.json"}'
-                           f' 并填写安装路径。安装指引：{SKILL_ROOT / "INSTALL.md"}')
+        raise RuntimeError(f'缺少配置：{config_path}；请先选择 macos（系统语音）、local（部署模型）或 remote（远程服务），'
+                           '再运行 configure --mode <选择>；详见 SKILL.md')
     cfg = json.loads(config_path.read_text())
     cfg['_config_path'] = str(config_path.resolve())
+    mode = cfg.get('mode', 'local')
+    if mode not in ('macos', 'local', 'remote'):
+        raise ValueError('mode 必须是 macos、local 或 remote')
+    if mode == 'macos':
+        if args.command in ('doctor', 'status', 'start'):
+            output({'mode': 'macos', 'installed': Path('/usr/bin/say').is_file(),
+                    'voice': cfg.get('macos', {}).get('voice', '系统默认'),
+                    'network_checked': False, 'server_required': False})
+        else:
+            output(speak(cfg, args))
+        return
+    if mode == 'remote':
+        if args.command in ('doctor', 'status', 'start'):
+            output(remote_doctor(cfg))
+        else:
+            output(speak(cfg, args))
+        return
     for key in ('repo', 'python', 'cli', 'model_path', 'cosyvoice_repo', 'ffmpeg_lib'):
         cfg[key] = str(Path(cfg[key]).expanduser())
     if cfg.get('reference_audio'):

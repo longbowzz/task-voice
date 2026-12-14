@@ -1,8 +1,31 @@
 # task-voice
 
-为任务完成或阶段汇报生成简短中文语音，使用本机 CosyVoice 3 / SGLang Omni 服务，完整合成后通过 macOS afplay 播放。
+为任务完成或阶段汇报生成简短中文语音，可选择 macOS 系统语音、本机 CosyVoice 3 / SGLang Omni，或远程火山引擎 Seed TTS 2.0，完整合成后通过 macOS afplay 播放。
 
-Skill 位于 [`skills/task-voice`](skills/task-voice/SKILL.md)，符合 [Agent Skills 格式](https://agentskills.io/specification)。目标环境为 macOS Apple Silicon，客户端仅依赖 Python 3 标准库。推理代码、依赖、模型和参考音频需要另外配置；可沿用模型发布包配套的参考音频，无需另找音色。
+**目前项目只支持 macOS。Windows 尚未支持，计划未来再适配。** 本地模型推理面向 Apple Silicon；系统语音和远程客户端不要求本地推理硬件。
+
+## 首次使用：自行选择三种方案
+
+首次使用时，Skill 会介绍三种方案并询问用户选择，保存后复用，不会每次询问；已有配置继续沿用。
+
+| 方案 | 优点 | 代价与限制 |
+| --- | --- | --- |
+| macOS 系统语音（`macos`） | 无需账号、密钥或部署模型；已安装声音离线可用，无 API 费用，资源占用小 | 声音选择和自然度受系统音色限制，不能使用参考音频克隆；新增系统声音可能需要下载 |
+| 本地模型（`local`） | 离线，文本留在本机；可使用参考音频定制声音 | 需下载模型并安装推理环境，占用磁盘和内存，首次启动较慢 |
+| 远程模型（`remote`） | 无需部署模型，供应商音色丰富 | 需要联网、账号和密钥；文本发给供应商，可能计费 |
+
+系统语音可直接配置，无需安装模型：
+
+```bash
+python3 /absolute/path/to/task-voice/scripts/voice.py configure --mode macos --voice Tingting
+python3 /absolute/path/to/task-voice/scripts/voice.py speak --text '这是系统语音测试。' --no-play
+```
+
+用 `/usr/bin/say -v '?'` 查看已安装音色；省略 `--voice` 使用系统默认声音，不保证默认为中文。模型模式见[本地安装指引](skills/task-voice/INSTALL.md)，远程模式见下文。
+
+不想安装本地模型时，请阅读[远程模式设置](skills/task-voice/REMOTE.md)：引导开通账号、设置密钥、试听选择音色，并保存偏好供后续任务复用。当前只接入火山 TTS 2.0；供应商通过注册表扩展，暂不支持 TTS 3.0。
+
+Skill 位于 [`skills/task-voice`](skills/task-voice/SKILL.md)，符合 [Agent Skills 格式](https://agentskills.io/specification)。播放支持 macOS。本地模式面向 Apple Silicon，客户端仅依赖 Python 3 标准库；推理代码、依赖、模型和参考音频需要另外配置。远程模式不需本地模型，额外依赖 `websockets>=15,<16`。
 
 ## 安装到其他项目
 
@@ -22,7 +45,7 @@ ln -s "$HOME/.local/share/task-voice-skill/skills/task-voice" .claude/skills/tas
 
 用户级安装可使用 `~/.claude/skills/task-voice`、`~/.codex/skills/task-voice`，或宿主版本支持的 `~/.agents/skills/task-voice`。安装后重新加载会话，让宿主发现 Skill。
 
-阅读 [安装指引](skills/task-voice/INSTALL.md)，将配置模板复制到 `~/.config/task-voice/config.json` 并填写本机资源路径。不同项目可共享同一配置和服务。
+先由 Skill 介绍三种方式并让用户选择。仅选择本地模型时，才按[安装指引](skills/task-voice/INSTALL.md)复制配置模板、填写本机资源路径；系统语音和远程模式使用各自的 `configure` 命令。不同项目可共享同一配置和服务。
 
 在项目的 CLAUDE.md 或 AGENTS.md 中加入：
 
@@ -40,12 +63,14 @@ ln -s "$HOME/.local/share/task-voice-skill/skills/task-voice" .claude/skills/tas
 
 ## 行为
 
-- 先检查现有服务，正常则复用；没有服务则检查固定配置路径，资源齐全后启动。
+- 本地模型模式先检查现有服务，正常则复用；没有服务则检查固定配置路径，资源齐全后启动。系统语音和远程模式无需本地模型服务。
 - 缺少资源时列出缺失项并提示安装，不自动下载大模型。
-- 始终非流式生成、校验完整 WAV 后播放；并发调用排队。
-- 默认只保留最近 20 份音频，存于 `~/.local/state/agent-talk/audio/`，不进入仓库。
+- 本地始终非流式生成；远程接收完整音频后再校验 WAV 并播放；并发调用排队。
+- 每次有效播报在生成前和音频写入后清理缓存：最多最近 20 份 WAV、7 天、合计 100 MiB，位置为 `~/.local/state/agent-talk/audio/`；播放失败也不会跳过写入后的清理。
+- 不安装定时任务，停用后文件不会自行消失；超过一天的会话去重记录在下一次播报时删除。
+- 模型服务日志 `~/.local/state/agent-talk/server.log` 在下次启动服务时达到 5 MiB 才轮转，保留一份 `server.log.1`；运行中的日志仍可能增长。模型、参考音频和 Python 环境不自动清理。
 
-仓库不包含本机配置、第三方代码、模型权重或参考声音。默认推荐肥鱼模型及配套参考音频，也允许使用官方基础模型或其他兼容的完整 CosyVoice 3 微调模型；任意衍生格式不保证兼容。客户端不会向在线模型服务发送摘要。
+仓库不包含本机配置、第三方代码、模型权重或参考声音。默认推荐肥鱼模型及配套参考音频，也允许使用官方基础模型或其他兼容的完整 CosyVoice 3 微调模型；任意衍生格式不保证兼容。本地模式不向在线模型服务发送摘要；远程模式会将播报文本发送至用户所选供应商，并可能产生费用。
 
 ## 相关项目与资源
 

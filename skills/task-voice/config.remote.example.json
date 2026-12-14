@@ -1,0 +1,11 @@
+{
+  "mode": "remote",
+  "request_timeout": 180,
+  "remote": {
+    "provider": "volcengine",
+    "tts_version": "2.0",
+    "voice": "zh_female_vv_uranus_bigtts",
+    "api_key_env": "VOLCENGINE_TTS_API_KEY",
+    "credentials_file": "~/.config/task-voice/volcengine-credentials.json"
+  }
+}

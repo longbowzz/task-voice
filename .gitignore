@@ -7,6 +7,7 @@
 .DS_Store
 .env
 .env.*
+**/*credentials*.json
 *.wav
 *.pt
 *.onnx
