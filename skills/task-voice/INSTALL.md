@@ -37,7 +37,7 @@ python3 /absolute/path/to/task-voice/scripts/voice.py start
 
 ## 选择和下载语音模型
 
-默认推荐肥鱼模型及配套参考音频，作为“星落落”（常用于 DeepSeek 娘／大肥鱼）的声音选项。本机肥鱼完整发布包包含 `references/cute_N01.wav`，而单独的模型权重目录不含音频。请从模型发布方取得完整模型和配套参考文件，按模板填写各自路径；本仓库不托管这些文件，目前未核实可直接提供的肥鱼公开下载地址。
+默认推荐肥鱼模型及配套参考音频，作为“星落落”（常用于 DeepSeek 娘／大肥鱼）的声音选项。本机肥鱼完整发布包包含 `references/cute_N01.wav`，而单独的模型权重目录不含音频。请从 [Esmerubphire/FeiyuVoice-CosyVoice3](https://huggingface.co/Esmerubphire/FeiyuVoice-CosyVoice3) 取得模型和配套参考文件，按模板填写各自路径；本仓库不托管这些文件。发布包中的 Cute 微调权重为 `models/feiyu_cute_F6_0040.pt`，基础组件位于 `models/Fun-CosyVoice3-0.5B-2512/`；本 Skill 需要包含全部所需组件、且将所选 LLM 权重命名为 `llm.pt` 的完整检查点目录。不要直接把发布包根目录当作 `model_path`，也不要覆盖下载的原始权重。
 
 若希望使用官方基础模型，可选择 [FunAudioLLM/Fun-CosyVoice3-0.5B-2512](https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512)。先检查本地是否已有完整模型；已有则复用路径，不重复下载。如需下载且已安装 Hugging Face CLI，可以运行：
 

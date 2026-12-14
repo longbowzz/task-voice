@@ -47,6 +47,16 @@ ln -s "$HOME/.local/share/task-voice-skill/skills/task-voice" .claude/skills/tas
 
 仓库不包含本机配置、第三方代码、模型权重或参考声音。默认推荐肥鱼模型及配套参考音频，也允许使用官方基础模型或其他兼容的完整 CosyVoice 3 微调模型；任意衍生格式不保证兼容。客户端不会向在线模型服务发送摘要。
 
+## 相关项目与资源
+
+- [SGLang Omni](https://github.com/sgl-project/sglang-omni)：本 Skill 使用的本地语音推理服务框架。
+- [CosyVoice](https://github.com/FunAudioLLM/CosyVoice)：CosyVoice 语音合成项目，提供模型实现及相关组件。
+- [Fun-CosyVoice3-0.5B-2512 官方基础模型](https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512)：可选的官方模型，使用当前后端时需自行配置参考音频。
+- [FeiyuVoice-CosyVoice3（肥鱼声库）](https://huggingface.co/Esmerubphire/FeiyuVoice-CosyVoice3)：默认推荐声音的发布来源，包含 Cute / Gentle 两种风格及配套参考音频。包内模型布局与本 Skill 的完整检查点目录要求不同，请按[安装指引](skills/task-voice/INSTALL.md)配置，不要直接将发布包根目录作为 `model_path`。
+- [星落落_oi](https://space.bilibili.com/30584746/)：肥鱼声库注明的原始音频素材创作者，署名、授权范围和使用条款请参阅[声库说明](https://huggingface.co/Esmerubphire/FeiyuVoice-CosyVoice3/blob/main/README.md)。
+
+感谢上述项目与创作者。本 Skill 不包含第三方代码、模型或参考音频；相关资源的安装要求与使用条款以各自项目说明为准。
+
 ## 验证与限制
 
 已进行规范字段检查、独立复制安装检查、配置选择检查、缺失资源/服务复用/启动命令验证，以及本机真实非流式合成与播放。未在全新机器上安装完整推理环境验证；模型可懂度需要人工试听。
