@@ -13,6 +13,8 @@
 - 自动每轮播报：监听本轮结束后的最终回复，读取回复末尾显式写出的 `<!-- task-voice: ... -->` 标记并异步播放；不自动朗读全文，也不额外调用模型。
 - 注册运行时 `task-voice` skill，供模型按需查阅完整说明。
 
+当前插件版本要求 DeepSeek Harness `0.3.0-rc.3` 或兼容的 `0.3.x`（`engines.dsh` 为 `^0.3.0-rc.3`）；旧版 DSH `0.2.x` 可继续安装 `0.1.1`。
+
 在 DSH 的插件管理器中安装 npm 包 `@longbowzz/dsh-task-voice`（或在会话中调用 `plugin_manager` 的 `install_bundle`，把 `target` 设为该包名）；开发插件时也可以直接把本仓库根目录作为包安装。默认触发方式为 `auto`（每轮最终回复播报）。插件的配置行 id 为 `task-voice`，可在 profile 的 `cordis.patch.yml` 中覆盖：
 
 ```yaml

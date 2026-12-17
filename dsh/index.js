@@ -15,7 +15,7 @@ import { SKILL_DIR, manage, speak, writePluginStatus } from './voice.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ADAPTER = resolve(HERE, 'skill-adapter.md')
-const VERSION = '0.1.1'
+const VERSION = '0.1.2'
 
 export const name = 'task-voice'
 export const inject = ['tools', 'skills', 'systemPrompt']
